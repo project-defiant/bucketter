@@ -1,0 +1,7 @@
+dataset_name	directory_path	file_count	total_size_bytes	total_size_human
+AA	gs://my_bucket/datasets/AA	2	5368709120	5.00 GiB
+BB	gs://my_bucket/datasets/BB	1	2147483648	2.00 GiB
+CC	gs://my_bucket/datasets/CC	5	10737418240	10.00 GiB
+production	gs://my_bucket/data/production	15	53687091200	50.00 GiB
+staging	gs://my_bucket/data/staging	8	21474836480	20.00 GiB
+archive	gs://my_bucket/archive	120	107374182400	100.00 GiB
