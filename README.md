@@ -7,7 +7,8 @@ A CLI tool to summarize parquet files in Google Cloud Storage buckets by directo
 - Lists all `.parquet` files in a GCS bucket
 - Groups files by directory
 - Calculates total size and file count per directory
-- Outputs results to a TSV file
+- Outputs results in multiple formats: TSV, JSON, or YAML (auto-detected from file extension)
+- Includes comprehensive metadata: query datetime, elapsed time, total size, and datasets path
 - Supports flexible bucket and prefix specification
 - Human-readable size formatting (binary units: KiB, MiB, GiB, TiB)
 
@@ -62,7 +63,14 @@ uv run python main.py gs://my_bucket/datasets
 ### Custom output file
 
 ```bash
+# TSV format (default)
 uv run python main.py gs://my_bucket --output results.tsv
+
+# JSON format
+uv run python main.py gs://my_bucket --output results.json
+
+# YAML format
+uv run python main.py gs://my_bucket --output results.yaml
 ```
 
 ### Verbose mode
@@ -79,17 +87,31 @@ uv run python main.py gs://my_bucket --prefix datasets/prod --output summary.tsv
 
 ## Output Format
 
-The tool generates a TSV file with the following columns:
+The tool automatically detects the output format based on the file extension:
+- `.tsv` - Tab-separated values with metadata as comments (default)
+- `.json` - JSON format with structured metadata and datasets
+- `.yaml` or `.yml` - YAML format with structured metadata and datasets
 
-| Column | Description |
-|--------|-------------|
-| `dataset_name` | Name of the dataset (last directory component) |
-| `directory_path` | Full GCS path to the directory |
-| `file_count` | Number of parquet files in the directory |
-| `total_size_bytes` | Total size in bytes |
-| `total_size_human` | Human-readable size (e.g., "1.50 GiB") |
+### Metadata
 
-### Example Output
+All output formats include comprehensive metadata:
+- **Query DateTime**: ISO format timestamp of when the query was executed
+- **Datasets Path**: Full GCS bucket path that was analyzed
+- **Total Parquet Files**: Total count of all parquet files found
+- **Total Size (bytes)**: Total size of all files in bytes
+- **Total Size (human)**: Human-readable total size (e.g., "5.00 GiB")
+- **Query Elapsed Time**: Time taken to complete the query in seconds
+
+### Dataset Fields
+
+Each dataset entry contains:
+- `dataset_name` - Name of the dataset (last directory component)
+- `directory_path` - Full GCS path to the directory
+- `file_count` - Number of parquet files in the directory
+- `total_size_bytes` - Total size in bytes
+- `total_size_human` - Human-readable size (e.g., "1.50 GiB")
+
+### Example Outputs
 
 Given a bucket structure:
 ```
@@ -98,11 +120,71 @@ gs://my_bucket/datasets/AA/2.parquet
 gs://my_bucket/datasets/BB/1.parquet
 ```
 
-The output TSV will contain:
+#### TSV Format
 ```tsv
-dataset_name    directory_path              file_count  total_size_bytes    total_size_human
-AA              gs://my_bucket/datasets/AA  2           2048576             2.00 MiB
-BB              gs://my_bucket/datasets/BB  1           1024000             1000.00 KiB
+# Metadata
+# Query DateTime: 2026-02-05T10:30:15.123456
+# Datasets Path: gs://my_bucket/datasets
+# Total Parquet Files: 3
+# Total Size (bytes): 3072576
+# Total Size (human): 3.00 MiB
+# Query Elapsed Time: 2.34 seconds
+#
+dataset_name	directory_path              	file_count	total_size_bytes	total_size_human
+AA          	gs://my_bucket/datasets/AA  	2         	2048576         	2.00 MiB
+BB          	gs://my_bucket/datasets/BB  	1         	1024000         	1000.00 KiB
+```
+
+#### JSON Format
+```json
+{
+  "metadata": {
+    "query_datetime": "2026-02-05T10:30:15.123456",
+    "datasets_path": "gs://my_bucket/datasets",
+    "total_files": 3,
+    "total_size_bytes": 3072576,
+    "total_size_human": "3.00 MiB",
+    "elapsed_time_seconds": 2.34
+  },
+  "datasets": [
+    {
+      "dataset_name": "AA",
+      "directory_path": "gs://my_bucket/datasets/AA",
+      "file_count": 2,
+      "total_size_bytes": 2048576,
+      "total_size_human": "2.00 MiB"
+    },
+    {
+      "dataset_name": "BB",
+      "directory_path": "gs://my_bucket/datasets/BB",
+      "file_count": 1,
+      "total_size_bytes": 1024000,
+      "total_size_human": "1000.00 KiB"
+    }
+  ]
+}
+```
+
+#### YAML Format
+```yaml
+metadata:
+  query_datetime: '2026-02-05T10:30:15.123456'
+  datasets_path: gs://my_bucket/datasets
+  total_files: 3
+  total_size_bytes: 3072576
+  total_size_human: 3.00 MiB
+  elapsed_time_seconds: 2.34
+datasets:
+- dataset_name: AA
+  directory_path: gs://my_bucket/datasets/AA
+  file_count: 2
+  total_size_bytes: 2048576
+  total_size_human: 2.00 MiB
+- dataset_name: BB
+  directory_path: gs://my_bucket/datasets/BB
+  file_count: 1
+  total_size_bytes: 1024000
+  total_size_human: 1000.00 KiB
 ```
 
 ## Options
@@ -153,6 +235,7 @@ bucketter/
 **Production:**
 - `typer>=0.12.0` - CLI framework
 - `google-cloud-storage>=2.14.0` - GCS client library
+- `pyyaml>=6.0.0` - YAML parsing and generation
 
 **Development:**
 - `pytest>=8.0.0` - Testing framework
